@@ -207,6 +207,15 @@ public final class TerminalScreen {
     interface Metrics {
         float advance(float px);
 
+        /**
+         * How wide the glyph that draws {@code cp} is: the cell's own advance for a glyph of the cell's monospaced
+         * face, its own for one a fallback face draws (a symbol from a proportional font), which is centred in its
+         * cell rather than set at the cell's left edge.
+         */
+        default float advance(int cp, float px) {
+            return advance(px);
+        }
+
         float ascent(float px);
 
         float lineHeight(float px);
@@ -221,6 +230,11 @@ public final class TerminalScreen {
             @Override
             public float advance(float px) {
                 return glyphs.advance('M', px);
+            }
+
+            @Override
+            public float advance(int cp, float px) {
+                return glyphs.advance(cp, px);
             }
 
             @Override
@@ -521,7 +535,7 @@ public final class TerminalScreen {
 
     // -- picture ----------------------------------------------------------------------------------------------
 
-    private void measure(float size) {
+    void measure(float size) {
         px = size;
         cw = glyphs.advance(size);
         ascent = glyphs.ascent(size);
@@ -602,7 +616,7 @@ public final class TerminalScreen {
                 int at = c < w ? l.at[c] & (Terminal.BOLD | Terminal.DIM | Terminal.UNDERLINE | Terminal.STRIKE) : 0;
                 boolean latin = ch > 0 && ch < 0x100;
                 if (!run.isEmpty() && (!latin || fg != runFg || at != runAt)) {
-                    text(s, run.toString(), runStart, y, runFg, runAt);
+                    text(s, run.toString(), runStart, runStart * cw, y, runFg, runAt);
                     run.setLength(0);
                 }
                 if (latin) {
@@ -615,25 +629,36 @@ public final class TerminalScreen {
                 } else if (CellArt.handles(ch)) {
                     CellArt.draw(s, ch, c * cw, y, cw, lineH, ink(fg, at));
                 } else if (ch > 0) {
-                    text(s, new String(Character.toChars(ch)), c, y, fg, at);
+                    text(s, new String(Character.toChars(ch)), c, glyphX(c, ch), y, fg, at);
                 }
             }
         }
         node.picture(s.picture());
     }
 
-    private void text(Sketch s, String str, int col, float y, int fg, int at) {
+    /**
+     * Where a glyph set on its own cell starts: centred in the cell (both cells, for a wide character). A glyph of the
+     * cell's own face is exactly as wide as the cell, so it starts at the cell's edge; one a proportional fallback
+     * face draws (a dingbat, a Braille pattern, a media key) is narrower or wider, and would otherwise sit left of
+     * centre or spill into the next cell only.
+     */
+    float glyphX(int col, int cp) {
+        float cells = Terminal.wide(cp) ? 2 * cw : cw;
+        return col * cw + (cells - glyphs.advance(cp, px)) / 2;
+    }
+
+    private void text(Sketch s, String str, int col, float x, float y, int fg, int at) {
         Paint color = ink(fg, at);
-        float x = col * cw;
+        float cellX = col * cw;
         s.text(str, x, y + ascent, px, color);
         if ((at & Terminal.BOLD) != 0) {
             s.text(str, x + 0.7f, y + ascent, px, color);   // one mono face: embolden by doubling
         }
         if ((at & Terminal.UNDERLINE) != 0) {
-            s.fill(x, y + ascent + 2, str.length() * cw, 1, color);
+            s.fill(cellX, y + ascent + 2, str.length() * cw, 1, color);
         }
         if ((at & Terminal.STRIKE) != 0) {
-            s.fill(x, y + lineH / 2, str.length() * cw, 1, color);
+            s.fill(cellX, y + lineH / 2, str.length() * cw, 1, color);
         }
     }
 

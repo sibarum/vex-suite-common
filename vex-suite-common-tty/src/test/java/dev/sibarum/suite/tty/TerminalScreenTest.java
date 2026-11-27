@@ -168,6 +168,51 @@ class TerminalScreenTest {
         assertEquals(List.of(new TerminalScreen.Sent(screen.address(), "\u0003", true)), sent);
     }
 
+    /**
+     * A glyph a proportional fallback face draws is centred in its cell: narrower than the cell, it starts right of
+     * the cell's edge, wider, left of it; a wide character is centred across both its cells. A glyph of the cell's
+     * own face is the cell's width and starts at its edge.
+     */
+    @Test
+    void aFallbackGlyphIsCentredInItsCell() {
+        TerminalScreen.Metrics proportional = new TerminalScreen.Metrics() {
+            @Override
+            public float advance(float px) {
+                return 10f;
+            }
+
+            @Override
+            public float advance(int cp, float px) {
+                return switch (cp) {
+                    case 0x273B -> 6f;    // ✻, narrower than the cell
+                    case 0x23FA -> 14f;   // ⏺, wider
+                    case 0x4E00 -> 16f;   // 一, a wide character: two cells
+                    default -> 10f;
+                };
+            }
+
+            @Override
+            public float ascent(float px) {
+                return 15f;
+            }
+
+            @Override
+            public float lineHeight(float px) {
+                return 20f;
+            }
+        };
+        TerminalScreen s = new TerminalScreen(gui, proportional, 0, 16f);
+        s.measure(16f);
+        try {
+            assertEquals(30f, s.glyphX(3, 0x2500), "the cell's own face: at the cell's edge");
+            assertEquals(32f, s.glyphX(3, 0x273B));
+            assertEquals(28f, s.glyphX(3, 0x23FA));
+            assertEquals(32f, s.glyphX(3, 0x4E00), "centred in 20 px, not 10");
+        } finally {
+            s.close();
+        }
+    }
+
     @Test
     void aRenamedTerminalHearsItsCommandsAtItsNewAddress() {
         frames(2);
