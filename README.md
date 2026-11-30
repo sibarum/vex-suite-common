@@ -161,13 +161,16 @@ prefix; Vexplore uses `viewer.`, and its viewer is reached with `ottermate --win
 ## Application icons
 
 The suite's icons are drawn on the design canvas; each application keeps its SVGs in `src/main/rc/` and links an
-`.ico` into its executable. `tools/Ico.java` renders one SVG at every size Windows asks for (16 to 256 px, each from
-the vector) and packs them, as PNGs, into an `.ico`. It is not part of the build; run it when an icon changes:
+`.ico` into its executable. An application whose pom gives a drawing an `<icon>` in `vexelray-gui-icons-maven-plugin`'s
+`pair` goal has that `.ico` made at build time and commits none (Pix does, for every icon it has). For an `.ico` that is
+still committed, `tools/Ico.java` renders one SVG at every size Windows asks for (16 to 256 px, each from the vector)
+and packs them, as PNGs, into an `.ico`. It is not part of the build; run it when such an icon changes:
 
 ```
+RC=../vexelray-sim-physics/vexelray-sim-rigid/vexelray-sim-rigid-demo/src/main/rc
 java --enable-native-access=ALL-UNNAMED \
-     -cp ~/.m2/repository/sibarum/imagelib/imagelib-wrapper/0.1.0-SNAPSHOT/imagelib-wrapper-0.1.0-SNAPSHOT.jar \
-     tools/Ico.java ../Pix/src/main/rc/pix.svg ../Pix/src/main/rc/pix.ico
+     -cp ~/.m2/repository/sibarum/imagelib/imagelib-wrapper/0.1.4-SNAPSHOT/imagelib-wrapper-0.1.4-SNAPSHOT.jar \
+     tools/Ico.java $RC/rigid-sim.svg $RC/rigid-sim.ico
 ```
 
 An icon redrawn for the small sizes names those drawings after the output, as `<side>=<svg>`; each size up to that
@@ -175,8 +178,8 @@ side comes from the smallest one covering it. The background icons are made so, 
 at 24 and 16 px:
 
 ```
-java ... tools/Ico.java ../Pix/src/main/rc/pix-background.svg ../Pix/src/main/rc/pix-background.ico \
-     16=../Pix/src/main/rc/pix-background-16.svg 24=../Pix/src/main/rc/pix-background-24.svg
+java ... tools/Ico.java $RC/rigid-sim-background.svg $RC/rigid-sim-background.ico \
+     16=$RC/rigid-sim-background-16.svg 24=$RC/rigid-sim-background-24.svg
 ```
 
 Art shown larger than an icon goes past the `.ico`'s 256 px. `tools/Png.java` renders one SVG as a PNG at each side
