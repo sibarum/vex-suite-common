@@ -28,6 +28,11 @@ import static java.lang.foreign.ValueLayout.JAVA_SHORT;
  * So job control works, Ctrl+C (a 0x03 written here) interrupts what is in front, and a resize reaches the program as
  * {@code SIGWINCH}. Closing ends the session with {@code SIGHUP}, which is what a terminal window closing means.
  *
+ * <p>{@code env --default-signal} (coreutils 8.31+, uutils) gives the program every signal at its default, as a
+ * terminal must: an ignored signal is inherited through {@code exec}, and a non-interactive {@code sh} cannot undo
+ * it. Without it, started from anything that ignores {@code SIGINT} (a background job of a script without job
+ * control, such as build.sh's watcher, or {@code nohup}), Ctrl+C would interrupt nothing.
+ *
  * <p>The output ends ({@link #read} returns -1) once no process has the pty open any more: the kernel then answers
  * the master with {@code EIO}.
  */
@@ -83,7 +88,8 @@ final class LinuxPty implements Pty {
             setSize(master, cols, rows);
 
             File tty = new File(slave);
-            ProcessBuilder pb = new ProcessBuilder("setsid", "--ctty", "/bin/sh", "-c", "exec " + commandLine)
+            ProcessBuilder pb = new ProcessBuilder("setsid", "--ctty", "env", "--default-signal",
+                    "/bin/sh", "-c", "exec " + commandLine)
                     .redirectInput(tty)
                     .redirectOutput(ProcessBuilder.Redirect.appendTo(tty))
                     .redirectError(ProcessBuilder.Redirect.appendTo(tty));
