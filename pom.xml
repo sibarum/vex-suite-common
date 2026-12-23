@@ -47,7 +47,7 @@
         <tactroller.version>1.4-SNAPSHOT</tactroller.version>
         <atchung.version>1.5-SNAPSHOT</atchung.version>
         <vexelray-codec.version>0.2.1-SNAPSHOT</vexelray-codec.version>
-        <supirvast.version>0.2.4-SNAPSHOT</supirvast.version>
+        <supirvast.version>0.2.5-SNAPSHOT</supirvast.version>
         <junit.version>5.11.4</junit.version>
     </properties>
 
