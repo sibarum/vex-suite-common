@@ -161,9 +161,9 @@ prefix; Vexplore uses `viewer.`, and its viewer is reached with `ottermate --win
 ## Application icons
 
 The suite's icons are drawn on the design canvas; each application keeps its SVGs in `src/main/rc/` and links an
-`.ico` into its executable. An application whose pom gives a drawing an `<icon>` in `vexelray-gui-icons-maven-plugin`'s
-`pair` goal has that `.ico` made at build time and commits none (Pix does, for every icon it has). For an `.ico` that is
-still committed, `tools/Ico.java` renders one SVG at every size Windows asks for (16 to 256 px, each from the vector)
+`.ico` into its executable. An application whose pom runs
+`vexelray-gui-icons-maven-plugin`'s `marks` goal has every `.ico` made from those drawings at build time and commits
+none; that is the way to do it. For an `.ico` that is still committed, `tools/Ico.java` renders one SVG at every size Windows asks for (16 to 256 px, each from the vector)
 and packs them, as PNGs, into an `.ico`. It is not part of the build; run it when such an icon changes:
 
 ```
